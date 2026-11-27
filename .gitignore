@@ -1,0 +1,38 @@
+# Sistema operacional
+.DS_Store
+Thumbs.db
+
+# Editores/IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Ambiente
+.env
+.env.*
+!.env.example
+
+# Logs e temporários
+*.log
+logs/
+tmp/
+temp/
+
+# Go
+bin/
+dist/
+build/
+coverage/
+*.out
+*.test
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Binários locais da API
+/api/api
+/api/main

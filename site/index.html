@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <title>Monitoramento de Infraestrutura | Painel Operacional</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #dbe4ee;
+      --border-strong: #c3d1df;
+      --text: #182230;
+      --text-muted: #5d6b82;
+      --text-subtle: #7b8798;
+      --primary: #0b5fff;
+      --primary-soft: #e8f1ff;
+      --success: #1a7f37;
+      --success-soft: #eaf6ee;
+      --warning: #b54708;
+      --warning-soft: #fff4e5;
+      --danger: #b42318;
+      --danger-soft: #fdecea;
+      --shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 8px 24px rgba(16, 24, 40, 0.04);
+      --radius: 12px;
+      --radius-sm: 8px;
+      --font: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 32px 24px 40px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 24px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+    }
+
+    .brand-mark {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #1a73ff 0%, #0b5fff 100%);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+      flex-shrink: 0;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.25);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.75rem;
+      line-height: 1.2;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+      color: #101828;
+    }
+
+    .subtitle {
+      margin: 6px 0 0;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      max-width: 70ch;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #98a2b3;
+      flex-shrink: 0;
+    }
+
+    .status-pill[data-state="ok"] .status-dot { background: var(--success); box-shadow: 0 0 0 4px var(--success-soft); }
+    .status-pill[data-state="ok"] { color: var(--success); border-color: #c7e0cd; background: #fbfefc; }
+    .status-pill[data-state="error"] .status-dot { background: var(--danger); box-shadow: 0 0 0 4px var(--danger-soft); }
+    .status-pill[data-state="error"] { color: var(--danger); border-color: #f2c6c2; background: #fffafa; }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.875rem;
+      font-weight: 550;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .btn:hover { background: var(--surface-alt); border-color: #9fb0c3; }
+    .btn:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+    .btn:active { background: #eef3f8; }
+
+    .summary-bar {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .summary-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .summary-label {
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .summary-value {
+      font-size: 1.125rem;
+      font-weight: 600;
+      color: #101828;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 20px 24px 0;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: #101828;
+    }
+
+    .card-subtitle {
+      margin: 4px 0 0;
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+    }
+
+    .endpoint {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      color: var(--text-subtle);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      padding: 4px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .card-body {
+      padding: 20px 24px 24px;
+    }
+
+    .metric {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .metric-value {
+      font-size: 2.25rem;
+      line-height: 1.1;
+      font-weight: 650;
+      letter-spacing: -0.03em;
+      color: #101828;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .metric-unit {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: #e9eff5;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--primary);
+      border-radius: inherit;
+      transition: width 0.3s ease, background-color 0.3s ease;
+    }
+
+    .progress-fill.success { background: var(--success); }
+    .progress-fill.warning { background: #d97706; }
+    .progress-fill.danger { background: var(--danger); }
+
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      margin-top: 12px;
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+    }
+
+    .meta-row strong { color: var(--text); font-weight: 550; }
+
+    .details {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid #e7edf3;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px 16px;
+    }
+
+    .detail-item dt {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-subtle);
+      margin-bottom: 2px;
+    }
+
+    .detail-item dd {
+      margin: 0;
+      font-size: 0.875rem;
+      color: var(--text);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .alert {
+      margin-bottom: 24px;
+      padding: 14px 16px;
+      border-radius: 10px;
+      border: 1px solid #f2c6c2;
+      background: var(--danger-soft);
+      color: #7a271a;
+      font-size: 0.875rem;
+      display: none;
+    }
+
+    .alert.visible { display: block; }
+    .alert strong { color: var(--danger); }
+
+    .footer {
+      margin-top: 24px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px 24px;
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+    }
+
+    .footer code {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      background: #eef3f8;
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: var(--text);
+    }
+
+    .skeleton {
+      color: #98a2b3;
+    }
+
+    .cores-section {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid #e7edf3;
+    }
+
+    .cores-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .cores-title {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-subtle);
+      margin: 0;
+    }
+
+    .cores-count {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .cores-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 16px;
+      max-height: 280px;
+      overflow: auto;
+      padding-right: 2px;
+    }
+
+    .core-item {
+      min-width: 0;
+    }
+
+    .core-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.75rem;
+      margin-bottom: 4px;
+      color: var(--text-muted);
+    }
+
+    .core-name {
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .core-value {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .core-track {
+      height: 6px;
+      background: #e9eff5;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .core-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--primary);
+      border-radius: inherit;
+      transition: width 0.3s ease, background-color 0.3s ease;
+    }
+
+    .core-fill.success { background: var(--success); }
+    .core-fill.warning { background: #d97706; }
+    .core-fill.danger { background: var(--danger); }
+
+    @media (max-width: 1024px) {
+      .summary-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 760px) {
+      .app { padding: 24px 16px 32px; }
+      .topbar { flex-direction: column; align-items: stretch; }
+      .toolbar { justify-content: flex-start; }
+      .grid { grid-template-columns: 1fr; }
+      .metric-value { font-size: 2rem; }
+    }
+
+    @media (max-width: 480px) {
+      .summary-bar { grid-template-columns: 1fr; }
+      .card-header, .card-body { padding-left: 18px; padding-right: 18px; }
+      .details { grid-template-columns: 1fr; }
+      .cores-list { grid-template-columns: 1fr; }
+      .meta-row { flex-direction: column; gap: 4px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">PM</div>
+        <div>
+          <h1>Painel de Monitoramento</h1>
+          <p class="subtitle">Visão operacional em tempo real dos recursos do host. Os dados são coletados da API local e atualizados automaticamente.</p>
+        </div>
+      </div>
+      <div class="toolbar">
+        <div class="status-pill" id="status-pill" data-state="loading" role="status" aria-live="polite">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="status-text">Conectando à API</span>
+        </div>
+        <button type="button" class="btn" id="refresh-btn">Atualizar agora</button>
+        <button type="button" class="btn" id="toggle-btn" aria-pressed="false">Pausar atualização</button>
+      </div>
+    </header>
+
+    <div class="alert" id="alert" role="alert"></div>
+
+    <section class="summary-bar" aria-label="Resumo de métricas">
+      <div class="summary-item">
+        <div class="summary-label">CPU</div>
+        <div class="summary-value skeleton" id="summary-cpu">--</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-label">RAM utilizada</div>
+        <div class="summary-value skeleton" id="summary-ram-used">--</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-label">RAM total</div>
+        <div class="summary-value skeleton" id="summary-ram-total">--</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-label">Disco usado (/)</div>
+        <div class="summary-value skeleton" id="summary-disk">--</div>
+      </div>
+    </section>
+
+    <main class="grid" aria-label="Métricas detalhadas">
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Processador (CPU)</h2>
+            <p class="card-subtitle">Utilização total atual do processador</p>
+          </div>
+          <span class="endpoint">GET /cpu</span>
+        </div>
+        <div class="card-body">
+          <div class="metric">
+            <div class="metric-value skeleton" id="cpu-value">--</div>
+            <div class="metric-unit">utilização</div>
+          </div>
+          <div class="progress-track" aria-hidden="true">
+            <div class="progress-fill" id="cpu-bar"></div>
+          </div>
+          <div class="meta-row">
+            <span>Status: <strong id="cpu-status">Aguardando dados</strong></span>
+            <span id="cpu-threshold">Limite de atenção: 70%</span>
+          </div>
+          <dl class="details">
+            <div class="detail-item">
+              <dt>Última leitura</dt>
+              <dd id="cpu-last">--</dd>
+            </div>
+            <div class="detail-item">
+              <dt>Fonte</dt>
+              <dd>API local /cpu</dd>
+            </div>
+          </dl>
+          <div class="cores-section" aria-label="Utilização por núcleo">
+            <div class="cores-header">
+              <p class="cores-title">Núcleos</p>
+              <span class="cores-count" id="cores-count">--</span>
+            </div>
+            <div class="cores-list" id="cores-list">
+              <div class="core-item">
+                <div class="core-row">
+                  <span class="core-name">Aguardando dados</span>
+                  <span class="core-value">--</span>
+                </div>
+                <div class="core-track"><div class="core-fill" style="width:0%"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Memória RAM</h2>
+            <p class="card-subtitle">Consumo atual em relação à memória física total</p>
+          </div>
+          <span class="endpoint">/ram/USADA · /ram/TOTAL</span>
+        </div>
+        <div class="card-body">
+          <div class="metric">
+            <div class="metric-value skeleton" id="ram-value">--</div>
+            <div class="metric-unit">utilizada</div>
+          </div>
+          <div class="progress-track" aria-hidden="true">
+            <div class="progress-fill" id="ram-bar"></div>
+          </div>
+          <div class="meta-row">
+            <span>Status: <strong id="ram-status">Aguardando dados</strong></span>
+            <span id="ram-ratio">--</span>
+          </div>
+          <dl class="details">
+            <div class="detail-item">
+              <dt>Total</dt>
+              <dd id="ram-total">--</dd>
+            </div>
+            <div class="detail-item">
+              <dt>Estimativa em uso</dt>
+              <dd id="ram-used-bytes">--</dd>
+            </div>
+          </dl>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Armazenamento</h2>
+            <p class="card-subtitle">Espaço utilizado na partição raiz do sistema</p>
+          </div>
+          <span class="endpoint">GET /disk</span>
+        </div>
+        <div class="card-body">
+          <div class="metric">
+            <div class="metric-value skeleton" id="disk-value">--</div>
+            <div class="metric-unit">usado em /</div>
+          </div>
+          <div class="progress-track" aria-hidden="true">
+            <div class="progress-fill" id="disk-bar" style="width: 100%; opacity: 0.2;"></div>
+          </div>
+          <div class="meta-row">
+            <span>Status: <strong id="disk-status">Aguardando dados</strong></span>
+            <span>Partição: /</span>
+          </div>
+          <dl class="details">
+            <div class="detail-item">
+              <dt>Volume monitorado</dt>
+              <dd>Raiz (/)</dd>
+            </div>
+            <div class="detail-item">
+              <dt>Observação</dt>
+              <dd>A API reporta uso absoluto</dd>
+            </div>
+          </dl>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Operação do Painel</h2>
+            <p class="card-subtitle">Informações de coleta e conectividade</p>
+          </div>
+          <span class="endpoint">Status local</span>
+        </div>
+        <div class="card-body">
+          <div class="metric">
+            <div class="metric-value" id="ops-value" style="font-size:1.5rem;">Monitorando</div>
+            <div class="metric-unit">painel</div>
+          </div>
+          <div class="progress-track" aria-hidden="true">
+            <div class="progress-fill success" id="ops-bar" style="width: 100%;"></div>
+          </div>
+          <div class="meta-row">
+            <span>Atualização: <strong id="refresh-mode">Automática (30s)</strong></span>
+            <span id="last-update">Última atualização: --</span>
+          </div>
+          <dl class="details">
+            <div class="detail-item">
+              <dt>Endpoint base</dt>
+              <dd id="api-base" style="font-family: var(--mono); font-size: 0.8125rem;">--</dd>
+            </div>
+            <div class="detail-item">
+              <dt>Último erro</dt>
+              <dd id="last-error">Nenhum</dd>
+            </div>
+          </dl>
+        </div>
+      </article>
+    </main>
+
+    <footer class="footer">
+      <div>Fonte de dados: <code id="footer-api">--</code></div>
+      <div>Atualização automática a cada 30 segundos. Use “Pausar atualização” para congelar a coleta no painel.</div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var API_BASE = window.API_BASE || 'http://localhost:8080';
+      var REFRESH_MS = 30000;
+
+      var statusPill = document.getElementById('status-pill');
+      var statusText = document.getElementById('status-text');
+      var alertBox = document.getElementById('alert');
+      var refreshBtn = document.getElementById('refresh-btn');
+      var toggleBtn = document.getElementById('toggle-btn');
+      var lastUpdateEl = document.getElementById('last-update');
+      var lastErrorEl = document.getElementById('last-error');
+      var refreshModeEl = document.getElementById('refresh-mode');
+
+      document.getElementById('api-base').textContent = API_BASE;
+      document.getElementById('footer-api').textContent = API_BASE;
+
+      var timer = null;
+      var paused = false;
+
+      function formatBytes(bytes) {
+        var n = Number(bytes);
+        if (!isFinite(n) || n < 0) return '--';
+        var units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'];
+        var value = n;
+        var unit = 0;
+        while (value >= 1024 && unit < units.length - 1) {
+          value /= 1024;
+          unit += 1;
+        }
+        var digits = value >= 100 || unit === 0 ? 0 : value >= 10 ? 1 : 2;
+        return value.toFixed(digits) + ' ' + units[unit];
+      }
+
+      function formatPercent(value) {
+        var n = Number(value);
+        if (!isFinite(n)) return '--';
+        return n.toFixed(1) + '%';
+      }
+
+      function clamp(n, min, max) {
+        return Math.min(max, Math.max(min, n));
+      }
+
+      function severity(percent) {
+        var p = Number(percent);
+        if (!isFinite(p)) return 'neutral';
+        if (p >= 90) return 'danger';
+        if (p >= 70) return 'warning';
+        return 'success';
+      }
+
+      function severityLabel(percent) {
+        var s = severity(percent);
+        if (s === 'danger') return 'Crítico';
+        if (s === 'warning') return 'Atenção';
+        if (s === 'success') return 'Normal';
+        return 'Indisponível';
+      }
+
+      function setProgress(id, percent, opts) {
+        var el = document.getElementById(id);
+        var p = clamp(Number(percent) || 0, 0, 100);
+        el.style.width = p + '%';
+        el.classList.remove('success', 'warning', 'danger');
+        if (opts && opts.neutral) return;
+        var s = severity(p);
+        if (s !== 'neutral') el.classList.add(s);
+      }
+
+      function setText(id, value, skeleton) {
+        var el = document.getElementById(id);
+        el.textContent = value;
+        if (skeleton) el.classList.add('skeleton');
+        else el.classList.remove('skeleton');
+      }
+
+      function setStatus(state, text) {
+        statusPill.setAttribute('data-state', state);
+        statusText.textContent = text;
+      }
+
+      function showAlert(message) {
+        alertBox.innerHTML = '<strong>Falha na coleta:</strong> ' + escapeHtml(message);
+        alertBox.classList.add('visible');
+      }
+
+      function clearAlert() {
+        alertBox.textContent = '';
+        alertBox.classList.remove('visible');
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      async function fetchMetric(path) {
+        var response = await fetch(API_BASE + path, {
+          cache: 'no-store',
+          headers: { 'Accept': 'application/json' }
+        });
+        if (!response.ok) {
+          throw new Error(path + ' retornou HTTP ' + response.status);
+        }
+        var data = await response.json();
+        if (!data || typeof data.cpu === 'undefined') {
+          throw new Error(path + ' retornou um formato inesperado.');
+        }
+        return data;
+      }
+
+      function renderCores(cores) {
+        var list = document.getElementById('cores-list');
+        var count = document.getElementById('cores-count');
+        if (!Array.isArray(cores) || cores.length === 0) {
+          count.textContent = 'Indisponível';
+          list.innerHTML = '<div class="core-item"><div class="core-row"><span class="core-name">Sem dados por núcleo</span><span class="core-value">--</span></div><div class="core-track"><div class="core-fill" style="width:0%"></div></div></div>';
+          return;
+        }
+
+        count.textContent = cores.length + (cores.length === 1 ? ' núcleo' : ' núcleos');
+        var html = '';
+        for (var i = 0; i < cores.length; i++) {
+          var value = Number(cores[i]);
+          var pct = clamp(isFinite(value) ? value : 0, 0, 100);
+          var sev = severity(pct);
+          var cls = sev === 'neutral' ? '' : ' ' + sev;
+          html += '' +
+            '<div class="core-item">' +
+              '<div class="core-row">' +
+                '<span class="core-name">CPU ' + i + '</span>' +
+                '<span class="core-value">' + formatPercent(value) + '</span>' +
+              '</div>' +
+              '<div class="core-track"><div class="core-fill' + cls + '" style="width:' + pct + '%"></div></div>' +
+            '</div>';
+        }
+        list.innerHTML = html;
+      }
+
+      async function update() {
+        try {
+          var results = await Promise.all([
+            fetchMetric('/cpu'),
+            fetchMetric('/ram/USADA'),
+            fetchMetric('/ram/TOTAL'),
+            fetchMetric('/disk')
+          ]);
+
+          var cpuData = results[0] || {};
+          var cpu = Number(cpuData.cpu);
+          var cores = Array.isArray(cpuData.cores) ? cpuData.cores : [];
+          var ramUsedPct = Number(results[1].cpu);
+          var ramTotal = Number(results[2].cpu);
+          var diskUsed = Number(results[3].cpu);
+
+          var cpuText = formatPercent(cpu);
+          setText('cpu-value', cpuText, false);
+          setText('summary-cpu', cpuText, false);
+          setText('cpu-status', severityLabel(cpu), false);
+          setText('cpu-last', new Date().toLocaleTimeString('pt-BR'), false);
+          setProgress('cpu-bar', cpu);
+          renderCores(cores);
+
+          var ramUsedText = formatPercent(ramUsedPct);
+          var ramTotalText = formatBytes(ramTotal);
+          var ramUsedBytes = (isFinite(ramTotal) && isFinite(ramUsedPct)) ? (ramTotal * ramUsedPct / 100) : NaN;
+          var ramUsedBytesText = formatBytes(ramUsedBytes);
+
+          setText('ram-value', ramUsedText, false);
+          setText('summary-ram-used', ramUsedText, false);
+          setText('summary-ram-total', ramTotalText, false);
+          setText('ram-status', severityLabel(ramUsedPct), false);
+          setText('ram-total', ramTotalText, false);
+          setText('ram-used-bytes', ramUsedBytesText, false);
+          setText('ram-ratio', ramUsedBytesText + ' de ' + ramTotalText, false);
+          setProgress('ram-bar', ramUsedPct);
+
+          var diskText = formatBytes(diskUsed);
+          setText('disk-value', diskText, false);
+          setText('summary-disk', diskText, false);
+          setText('disk-status', 'Coletado', false);
+          // API fornece apenas bytes usados; barra permanece neutra/informativa.
+          var diskBar = document.getElementById('disk-bar');
+          diskBar.style.width = '100%';
+          diskBar.style.opacity = '0.2';
+          diskBar.classList.remove('success', 'warning', 'danger');
+
+          var now = new Date();
+          lastUpdateEl.textContent = 'Última atualização: ' + now.toLocaleString('pt-BR');
+          setText('last-error', 'Nenhum', false);
+          clearAlert();
+          setStatus('ok', 'Conectado à API');
+          document.getElementById('ops-value').textContent = paused ? 'Pausado' : 'Monitorando';
+          document.getElementById('ops-bar').className = 'progress-fill ' + (paused ? 'warning' : 'success');
+        } catch (err) {
+          var message = err && err.message ? err.message : String(err);
+          setStatus('error', 'Falha na conexão');
+          setText('last-error', message, false);
+          showAlert('Não foi possível obter os dados de ' + API_BASE + '. Verifique se a API está em execução (`make run`). Detalhe: ' + message);
+          document.getElementById('ops-value').textContent = 'Degradado';
+          document.getElementById('ops-bar').className = 'progress-fill danger';
+        }
+      }
+
+      function start() {
+        stop();
+        timer = window.setInterval(update, REFRESH_MS);
+      }
+
+      function stop() {
+        if (timer) {
+          window.clearInterval(timer);
+          timer = null;
+        }
+      }
+
+      refreshBtn.addEventListener('click', function () {
+        update();
+      });
+
+      toggleBtn.addEventListener('click', function () {
+        paused = !paused;
+        toggleBtn.textContent = paused ? 'Retomar atualização' : 'Pausar atualização';
+        toggleBtn.setAttribute('aria-pressed', paused ? 'true' : 'false');
+        refreshModeEl.textContent = paused ? 'Pausada pelo usuário' : 'Automática (30s)';
+        document.getElementById('ops-value').textContent = paused ? 'Pausado' : 'Monitorando';
+        document.getElementById('ops-bar').className = 'progress-fill ' + (paused ? 'warning' : 'success');
+        if (paused) stop();
+        else { start(); update(); }
+      });
+
+      update();
+      start();
+    })();
+  </script>
+</body>
+</html>
